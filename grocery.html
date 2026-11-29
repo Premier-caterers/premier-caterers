@@ -682,6 +682,8 @@ const authReady = new Promise(function(resolve){
       .catch(function(e){ console.error('Anonymous sign-in failed:', e && e.code); resolve(null); });
   }, function(e){ console.error('Auth listener failed:', e && e.code); resolve(null); });
 
+});
+
 // ── STAFF SIGN-IN (Nov 23, 2026) ──
 // The events list holds client contact details, so this page now needs a
 // real staff login (same password as the main app). Someone already signed
@@ -722,7 +724,6 @@ function groSignIn(){
     pick(); document.body.appendChild(ov);
   });
 }
-});
 
     await authReady;
     await groSignIn();
