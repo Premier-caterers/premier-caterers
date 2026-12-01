@@ -25,6 +25,7 @@ Rules for making changes are in [CLAUDE.md](CLAUDE.md).
 | `premier_caterers_form.html` | Website inquiry form (embedded in Wix) | Public |
 | `gallery.html` / `photos.html` | Event photo albums | Clients / staff |
 | `linens.html` | Linen colors page linked from the client portal | Clients |
+| `linen-count.html` | Weekly count of the linens we own (by size or by color), desk overview, minimums | Kenny, Barry, kitchen (PIN) |
 
 Supporting files served by address: `styles.css`, `heic-to.js` (photo converter
 for `photos.html`), `eventday-icon-*.png`, `eventday.webmanifest`,

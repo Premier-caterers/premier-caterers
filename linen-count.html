@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Linens">
+<meta name="theme-color" content="#8B1A1A">
+<title>Premier Caterers — Linen Count</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --maroon:#8B1A1A; --maroon-dark:#6f1414; --maroon-soft:#fbeaea;
+    --bg:#faf7f5; --card:#ffffff; --ink:#23201f; --ink2:#6b625f; --ink3:#9a908c;
+    --line:#ece5e1; --green:#1f8a4c; --green-bg:#e8f6ee; --amber:#b7791f; --amber-bg:#fdf3e3; --red:#c0392b; --red-bg:#fdecea;
+    --radius:16px; --shadow:0 6px 28px rgba(80,30,30,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 110px}
+  .wrap.wide{max-width:1100px}
+  .hide{display:none!important}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .logo{width:34px;height:34px;border-radius:9px;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px}
+  .brand h1{font-size:16px;margin:0;font-weight:700;color:var(--maroon)}
+  .brand small{display:block;font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+  .right{display:flex;align-items:center;gap:8px}
+  .lang{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .lang button{border:none;background:#fff;padding:6px 10px;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer}
+  .lang button.on{background:var(--maroon);color:#fff}
+  .who-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 6px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tabs button.on{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:10px}
+  .seg button{border:none;background:#fff;padding:10px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .seg button.on{background:var(--ink);color:#fff}
+  .weeknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .weeknav button{border:1px solid var(--line);background:#fff;border-radius:9px;width:40px;height:36px;font-size:18px;cursor:pointer;color:var(--ink2)}
+  .weeknav .lbl{font-weight:700;font-size:15px}
+  .weeknav .lbl small{display:block;text-align:center;font-weight:500;font-size:11px;color:var(--ink3)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+  .chip{flex:0 0 auto;border:1.5px dashed #cfc5c1;background:#fff;color:var(--ink2);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .chip.done{border-style:solid;border-color:var(--ink2);color:var(--ink)}
+  .chip.on{background:var(--maroon);border:1.5px solid var(--maroon);color:#fff}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-1px;margin-right:6px}
+  .listhead{display:grid;grid-template-columns:1fr 64px 84px;gap:8px;font-size:11px;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:0 2px 6px}
+  .row{display:grid;grid-template-columns:1fr 64px 84px;gap:8px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}
+  .row .nm{font-size:15px;font-weight:600}
+  .row .nm small{display:block;font-size:11px;font-weight:500;color:var(--ink3);margin-top:2px}
+  .row .last{text-align:center;font-size:15px;color:var(--ink3);border:none;background:none;cursor:pointer;padding:6px 0;border-radius:8px}
+  .row .last:active{background:var(--maroon-soft)}
+  .row input{width:100%;height:44px;border:1.5px solid #d9cfcb;border-radius:10px;text-align:center;font-size:19px;font-weight:700;color:var(--ink);background:#fff}
+  .row input:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 3px var(--maroon-soft)}
+  .row input.saved{border-style:solid;border-color:var(--green);background:var(--green-bg)}
+  .flag{font-size:11px;font-weight:700;margin-top:3px}
+  .flag.down{color:var(--red)} .flag.min{color:var(--amber)}
+  .footer{position:fixed;left:0;right:0;bottom:0;background:rgba(250,247,245,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .footer .in{max-width:560px;margin:0 auto;display:flex;gap:8px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;font-size:16px;font-weight:700;padding:14px;cursor:pointer;width:100%}
+  .btn.pri{background:var(--maroon);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2);font-weight:600}
+  .btn.sm{font-size:13px;padding:8px 12px;width:auto;border-radius:9px}
+  .muted{color:var(--ink3);font-size:13px}
+  .center{text-align:center}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .metric .l{font-size:11px;color:var(--ink2);font-weight:600}
+  .metric .v{font-size:22px;font-weight:800;margin-top:2px}
+  .gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table.grid{border-collapse:collapse;font-size:13px;min-width:100%}
+  table.grid th,table.grid td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:center;white-space:nowrap}
+  table.grid th{background:#f6f2f0;font-size:11px;color:var(--ink2);font-weight:700;position:sticky;top:0}
+  table.grid th.rh,table.grid td.rh{text-align:left;position:sticky;left:0;background:#fff;font-weight:600;z-index:1;border-right:1px solid var(--line)}
+  table.grid th.rh{background:#f6f2f0;z-index:2}
+  table.grid td.c{cursor:pointer}
+  table.grid td.c:hover{background:var(--maroon-soft)}
+  table.grid tr.tot td{font-weight:800;background:#faf7f5}
+  .cell-low{display:inline-block;border:1.5px dashed var(--amber);border-radius:6px;padding:1px 5px;color:var(--amber);font-weight:700}
+  .cell-down{display:block;font-size:10px;color:var(--red);font-weight:700}
+  .cell-na{color:#d0c7c3}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--ink2);margin:8px 2px 0}
+  .attn{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+  .field input,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
+  .srow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .srow .grow{flex:1;min-width:120px;font-weight:600}
+  .srow .grow small{display:block;font-weight:500;color:var(--ink3);font-size:12px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;border:1px solid var(--line);color:var(--ink2)}
+  h2{font-size:15px;margin:0 0 10px}
+  .pin-dots{display:flex;gap:12px;justify-content:center;margin:6px 0 18px;min-height:18px}
+  .pin-dots .dot{width:14px;height:14px;border-radius:50%;border:2px solid #cfc5c1;background:#fff}
+  .pin-dots .dot.on{background:var(--maroon);border-color:var(--maroon)}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
+  .key{height:58px;border:1px solid var(--line);background:#fff;border-radius:14px;font-size:23px;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+  .key:active{background:var(--maroon-soft)}
+  .key.fn{font-size:14px;color:var(--ink2)}
+  .userbtn{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;margin-bottom:8px;font-size:17px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+  .userbtn .av{width:38px;height:38px;border-radius:50%;background:var(--maroon-soft);color:var(--maroon);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+  .userbtn small{display:block;font-size:12px;font-weight:500;color:var(--ink3)}
+  .msg{text-align:center;font-size:13px;min-height:18px;margin-top:10px}
+  .msg.err{color:var(--red)}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:50;box-shadow:var(--shadow)}
+  .overlay{position:fixed;inset:0;background:rgba(30,20,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+  .sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+  @media(min-width:700px){.overlay{align-items:center}.sheet{border-radius:18px}}
+  .hist{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-size:14px}
+  .hist div{padding:6px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="topbar">
+    <div class="brand"><div class="logo"><i class="ti ti-table"></i></div><div><h1 data-t="title">Linen count</h1><small>Premier Caterers</small></div></div>
+    <div class="right">
+      <div class="lang"><button id="lang-en" onclick="setLang('en',true)">EN</button><button id="lang-es" onclick="setLang('es',true)">ES</button></div>
+      <button class="who-btn hide" id="whoBtn" onclick="logout()"></button>
+    </div>
+  </div>
+  <div id="view"><p class="muted center" style="margin-top:40px" id="bootMsg">Loading…</p></div>
+</div>
+<div class="footer hide" id="footer"><div class="in" id="footerIn"></div></div>
+<div id="toastHost"></div>
+
+<script>
+// ---------- Words (English / Spanish) ----------
+const T = {
+  en:{
+    title:'Linen count', count:'Count', overview:'Overview', settings:'Settings',
+    bySize:'By size', byColor:'By color', weekEnding:'Week ending', last:'Last', now:'Now', item:'Item',
+    save:'Save', saveNext:'Save & next', saved:'Saved', savedN:'Saved {n} counts', nothingToSave:'Nothing new to save',
+    tapLast:'Tap the gray number to copy last count', who:'Who is counting?', enterPin:'Enter your 4-digit PIN',
+    wrongPin:'Wrong PIN. Try again.', noPin:'No PIN yet — ask Kenny to set one', switchUser:'Switch user',
+    setupTitle:'First-time setup', setupLead:'Choose Kenny’s 4-digit PIN', confirmPin:'Type the same PIN again', pinMismatch:'PINs did not match. Start again.',
+    totalPieces:'Total pieces', missing:'Missing since last count', belowMin:'Below minimum',
+    rowsAre:'Rows:', sizes:'Sizes', colors:'Colors', total:'Total', needsAttn:'Needs attention', nothingFlagged:'Nothing flagged',
+    legDown:'fewer than the count before', legMin:'dashed box = below minimum', legNa:'— = not counted yet',
+    fewer:'{n} fewer', lowMin:'below min {m}', minimum:'Minimum', history:'History', noHistory:'Not counted yet',
+    notOwned:'We don’t own this (hide it)', close:'Close', by:'by',
+    users:'Users', addUser:'Add user', name:'Name', language:'Language', admin:'Can change settings', setPin:'Set PIN', remove:'Remove',
+    newPin:'New 4-digit PIN', addColor:'Add color', addSize:'Add size', colorName:'Color name', spanishName:'Spanish name (optional)',
+    sizeName:'Size name', shortLabel:'Short label for buttons', hidden:'hidden', hideIt:'Hide', showIt:'Show',
+    hiddenItems:'Hidden items', unhide:'Show again', none:'None', pinSet:'PIN saved', counted:'counted',
+    offline:'Could not connect. Check internet and refresh.', mustBe4:'PIN must be 4 digits', adminOnly:'Only Kenny can change this',
+    showAllWeeks:'Counts this week: {n} of {m} items'
+  },
+  es:{
+    title:'Conteo de manteles', count:'Contar', overview:'Resumen', settings:'Ajustes',
+    bySize:'Por tamaño', byColor:'Por color', weekEnding:'Semana que termina', last:'Antes', now:'Ahora', item:'Artículo',
+    save:'Guardar', saveNext:'Guardar y siguiente', saved:'Guardado', savedN:'{n} conteos guardados', nothingToSave:'No hay nada nuevo',
+    tapLast:'Toque el número gris para copiar el conteo anterior', who:'¿Quién está contando?', enterPin:'Escriba su PIN de 4 dígitos',
+    wrongPin:'PIN incorrecto. Intente otra vez.', noPin:'Sin PIN — pídale a Kenny', switchUser:'Cambiar usuario',
+    setupTitle:'Primera vez', setupLead:'Elija el PIN de Kenny (4 dígitos)', confirmPin:'Escriba el mismo PIN otra vez', pinMismatch:'Los PIN no coinciden.',
+    totalPieces:'Total de piezas', missing:'Faltan desde el último conteo', belowMin:'Bajo el mínimo',
+    rowsAre:'Filas:', sizes:'Tamaños', colors:'Colores', total:'Total', needsAttn:'Necesita atención', nothingFlagged:'Todo bien',
+    legDown:'menos que el conteo anterior', legMin:'caja punteada = bajo el mínimo', legNa:'— = sin contar',
+    fewer:'{n} menos', lowMin:'bajo mín. {m}', minimum:'Mínimo', history:'Historial', noHistory:'Sin contar',
+    notOwned:'No tenemos este (ocultar)', close:'Cerrar', by:'por',
+    users:'Usuarios', addUser:'Agregar usuario', name:'Nombre', language:'Idioma', admin:'Puede cambiar ajustes', setPin:'Poner PIN', remove:'Quitar',
+    newPin:'PIN nuevo de 4 dígitos', addColor:'Agregar color', addSize:'Agregar tamaño', colorName:'Nombre del color', spanishName:'Nombre en español (opcional)',
+    sizeName:'Nombre del tamaño', shortLabel:'Etiqueta corta', hidden:'oculto', hideIt:'Ocultar', showIt:'Mostrar',
+    hiddenItems:'Artículos ocultos', unhide:'Mostrar otra vez', none:'Ninguno', pinSet:'PIN guardado', counted:'contados',
+    offline:'No hay conexión. Revise el internet y actualice.', mustBe4:'El PIN debe tener 4 dígitos', adminOnly:'Solo Kenny puede cambiar esto',
+    showAllWeeks:'Contados esta semana: {n} de {m}'
+  }
+};
+let lang = localStorage.getItem('linenLang') || 'en';
+function t(k, v){ let s=(T[lang]&&T[lang][k]) || T.en[k] || k; if(v) Object.keys(v).forEach(x=>{ s=s.replace('{'+x+'}', v[x]); }); return s; }
+function setLang(l, fromUser){
+  lang=l; localStorage.setItem('linenLang', l);
+  document.documentElement.lang=l;
+  document.getElementById('lang-en').classList.toggle('on', l==='en');
+  document.getElementById('lang-es').classList.toggle('on', l==='es');
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent=t(el.getAttribute('data-t')); });
+  if(fromUser && me){ USERS.doc(me.id).update({lang:l}).catch(()=>{}); }
+  if(booted) render();
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const h=document.getElementById('toastHost'); h.innerHTML='<div class="toast">'+esc(msg)+'</div>'; clearTimeout(toast._t); toast._t=setTimeout(()=>{h.innerHTML='';},2200); }
+
+// ---------- Starting sizes and colors (editable later in Settings) ----------
+const DEFAULT_CONFIG = {
+  sizes:[
+    {id:'r90',  en:'90" Round',  es:'Redondo 90"',  short:'90"'},
+    {id:'r108', en:'108" Round', es:'Redondo 108"', short:'108"'},
+    {id:'r120', en:'120" Round', es:'Redondo 120"', short:'120"'},
+    {id:'r132', en:'132" Round', es:'Redondo 132"', short:'132"'},
+    {id:'sq90', en:'90"x90" Square', es:'Cuadrado 90"x90"', short:'90x90'},
+    {id:'re132', en:'90"x132" Rectangle', es:'Rectángulo 90"x132"', short:'90x132'},
+    {id:'re156', en:'90"x156" Rectangle', es:'Rectángulo 90"x156"', short:'90x156'},
+    {id:'chair', en:'Chair cover', es:'Funda de silla', short:'Chair', colors:['white','black','ivory']}
+  ],
+  colors:[
+    {id:'white', en:'White', es:'Blanco', hex:'#ffffff'},
+    {id:'ivory', en:'Ivory', es:'Marfil', hex:'#f3ead3'},
+    {id:'black', en:'Black', es:'Negro', hex:'#111111'},
+    {id:'rust', en:'Burnt Orange (Rust)', es:'Naranja quemado (óxido)', hex:'#b5531c'},
+    {id:'khaki', en:'Khaki', es:'Caqui', hex:'#c3b091'},
+    {id:'navy', en:'Navy', es:'Azul marino', hex:'#1f2a52'},
+    {id:'lightblue', en:'Light Blue', es:'Azul claro', hex:'#a9cbe8'},
+    {id:'royal', en:'Royal Blue', es:'Azul rey', hex:'#2a52be'},
+    {id:'beige', en:'Beige', es:'Beige', hex:'#e3d5b8'},
+    {id:'purple', en:'Purple', es:'Morado', hex:'#6b2d8c'}
+  ],
+  mins:{}, hidden:{}
+};
+const START_USERS = [
+  {name:'Kenny', lang:'en', admin:true},
+  {name:'Barry', lang:'en', admin:false},
+  {name:'Kitchen', lang:'es', admin:false},
+  {name:'Shmuel Chaim', lang:'en', admin:false}
+];
+
+// ---------- Firebase ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyCeBI51t7ydOt6uOuvJ1BjQhwiX9d8jaJc",
+  authDomain: "premier-caterers-internal-app.firebaseapp.com",
+  projectId: "premier-caterers-internal-app",
+  storageBucket: "premier-caterers-internal-app.firebasestorage.app",
+  messagingSenderId: "471701398759",
+  appId: "1:471701398759:web:559a7bee3b645ce545ee42"
+};
+let db, CFG, USERS, COUNTS;
+let cfg=null, users=[], counts=[], byKey={}, me=null, booted=false, usersLoaded=false, countsLoaded=false;
+let tab='count', mode='size', week=ymd(sundayOf(new Date())), sel=null, gridRows='size';
+let loginFor=null, pinEntry='', setupFirst=null;
+
+window.addEventListener('load', async ()=>{
+  setLang(lang);
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db=firebase.firestore();
+    CFG=db.collection('linenSettings').doc('config');
+    USERS=db.collection('linenUsers');
+    COUNTS=db.collection('linenCounts');
+    // Same quiet sign-in as the time clock: staff keep their login, everyone else
+    // gets an anonymous identity so the database rules can require someone.
+    await new Promise(resolve=>{
+      const off=firebase.auth().onAuthStateChanged(u=>{
+        off(); if(u) return resolve(u);
+        firebase.auth().signInAnonymously().then(c=>resolve(c&&c.user)).catch(e=>{console.error(e);resolve(null);});
+      }, ()=>resolve(null));
+    });
+    const snap=await CFG.get();
+    if(!snap.exists){ await CFG.set(DEFAULT_CONFIG); }
+    CFG.onSnapshot(d=>{ cfg=Object.assign({sizes:[],colors:[],mins:{},hidden:{}}, d.data()||{}); if(booted) render(); });
+    USERS.onSnapshot(s=>{
+      users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.active!==false).sort((a,b)=>(b.admin?1:0)-(a.admin?1:0)||a.name.localeCompare(b.name));
+      usersLoaded=true;
+      const saved=localStorage.getItem('linenUser');
+      if(saved){ const u=users.find(x=>x.id===saved); if(u){ if(!me) setLang(u.lang||lang); me=u; } else { me=null; } }
+      if(booted) render();
+    });
+    COUNTS.onSnapshot(s=>{
+      counts=s.docs.map(d=>({id:d.id,...d.data()}));
+      rebuildIndex(); countsLoaded=true;
+      if(booted && !(tab==='count' && document.activeElement && document.activeElement.tagName==='INPUT')) render();
+    });
+    await waitFor(()=>cfg && usersLoaded && countsLoaded);
+    booted=true; render();
+  }catch(e){ console.error(e); document.getElementById('bootMsg').textContent=t('offline'); }
+});
+function waitFor(fn){ return new Promise(r=>{ const i=setInterval(()=>{ if(fn()){ clearInterval(i); r(); } },60); }); }
+
+// ---------- Dates ----------
+function sundayOf(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+((7-x.getDay())%7)); return x; }
+function ymd(x){ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function parseYmd(s){ const p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function weekLabel(s){ return parseYmd(s).toLocaleDateString(lang==='es'?'es-US':'en-US',{month:'short',day:'numeric'}); }
+function shiftWeek(n){ const d=parseYmd(week); d.setDate(d.getDate()+7*n); week=ymd(d); render(); }
+
+// ---------- Items and counts ----------
+function nm(o){ return (lang==='es' && o.es) ? o.es : o.en; }
+function activeSizes(){ return cfg.sizes.filter(s=>s.active!==false); }
+function activeColors(){ return cfg.colors.filter(c=>c.active!==false); }
+function keyOf(s,c){ return s.id+'__'+c.id; }
+function isHidden(k){ return !!(cfg.hidden && cfg.hidden[k]); }
+function colorsFor(s){ return activeColors().filter(c=>!s.colors || s.colors.includes(c.id)); }
+function sizesFor(c){ return activeSizes().filter(s=>!s.colors || s.colors.includes(c.id)); }
+function allItems(){ const out=[]; activeSizes().forEach(s=>colorsFor(s).forEach(c=>out.push({s,c,key:keyOf(s,c)}))); return out; }
+function stamp(e){ return e.countedAtMs || (e.countedAt && e.countedAt.toMillis ? e.countedAt.toMillis() : 0); }
+function rebuildIndex(){
+  byKey={};
+  counts.forEach(e=>{ (byKey[e.key]=byKey[e.key]||[]).push(e); });
+  Object.values(byKey).forEach(a=>a.sort((x,y)=> x.weekEnding<y.weekEnding?1 : x.weekEnding>y.weekEnding?-1 : stamp(y)-stamp(x)));
+}
+// Latest overall count, the count from the week before it, and the change.
+function info(k){
+  const a=byKey[k]||[]; const latest=a[0]||null;
+  const prev=latest ? a.find(e=>e.weekEnding<latest.weekEnding) : null;
+  const change=(latest&&prev)? latest.count-prev.count : null;
+  const min=(cfg.mins && cfg.mins[k]!=null) ? cfg.mins[k] : null;
+  const low=latest && min!=null && latest.count<min;
+  return {latest,prev,change,min,low};
+}
+function thisWeek(k){ return (byKey[k]||[]).find(e=>e.weekEnding===week) || null; }
+function before(k){ return (byKey[k]||[]).find(e=>e.weekEnding<week) || null; }
+
+// ---------- Screens ----------
+function render(){
+  const v=document.getElementById('view');
+  const footer=document.getElementById('footer');
+  document.getElementById('app').classList.toggle('wide', !!me && tab==='overview');
+  const who=document.getElementById('whoBtn');
+  if(!users.length){ who.classList.add('hide'); footer.classList.add('hide'); v.innerHTML=setupHtml(); return; }
+  if(!me){ who.classList.add('hide'); footer.classList.add('hide'); v.innerHTML=loginFor? pinHtml() : loginHtml(); return; }
+  who.classList.remove('hide'); who.innerHTML='<i class="ti ti-user"></i> '+esc(me.name);
+  who.title=t('switchUser');
+  let h='<div class="tabs">'
+    +'<button class="'+(tab==='count'?'on':'')+'" onclick="go(\'count\')"><i class="ti ti-clipboard-list"></i> '+t('count')+'</button>'
+    +'<button class="'+(tab==='overview'?'on':'')+'" onclick="go(\'overview\')"><i class="ti ti-layout-grid"></i> '+t('overview')+'</button>'
+    +(me.admin?'<button class="'+(tab==='settings'?'on':'')+'" onclick="go(\'settings\')"><i class="ti ti-settings"></i> '+t('settings')+'</button>':'')
+    +'</div>';
+  if(tab==='count') h+=countHtml();
+  else if(tab==='overview') h+=overviewHtml();
+  else h+=settingsHtml();
+  v.innerHTML=h;
+  footer.classList.toggle('hide', tab!=='count');
+  if(tab==='count'){
+    document.getElementById('footerIn').innerHTML=
+      '<button class="btn ghost" style="flex:0 0 34%" onclick="saveCounts(false)"><i class="ti ti-device-floppy"></i> '+t('save')+'</button>'
+      +'<button class="btn pri" onclick="saveCounts(true)"><i class="ti ti-arrow-right"></i> '+t('saveNext')+'</button>';
+  }
+}
+async function go(x){ if(tab==='count' && x!=='count') await saveCounts(false,true); tab=x; render(); window.scrollTo(0,0); }
+
+// --- First-time setup (no users yet) ---
+function setupHtml(){
+  return '<div class="card"><h2 class="center">'+t('setupTitle')+'</h2><p class="muted center">'+(setupFirst==null?t('setupLead'):t('confirmPin'))+'</p>'
+    +dotsHtml()+keypadHtml('setupKey')+'<div class="msg err" id="pinMsg"></div></div>';
+}
+async function setupKey(k){
+  if(!keyInput(k)) return;
+  if(pinEntry.length<4){ render(); return; }
+  if(setupFirst==null){ setupFirst=pinEntry; pinEntry=''; render(); return; }
+  if(setupFirst!==pinEntry){ setupFirst=null; pinEntry=''; render(); document.getElementById('pinMsg').textContent=t('pinMismatch'); return; }
+  const pin=pinEntry; pinEntry=''; setupFirst=null;
+  const batch=db.batch(); let kennyId=null;
+  START_USERS.forEach(u=>{ const ref=USERS.doc(); if(u.admin) kennyId=ref.id; batch.set(ref,{name:u.name,lang:u.lang,admin:u.admin,active:true,pinHash:null,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); });
+  await batch.commit();
+  await USERS.doc(kennyId).update({pinHash: await hashPin(kennyId,pin)});
+  localStorage.setItem('linenUser',kennyId);
+}
+
+// --- Login ---
+function loginHtml(){
+  let h='<div class="card"><h2 class="center">'+t('who')+'</h2>';
+  users.forEach(u=>{
+    h+='<button class="userbtn" onclick="pickUser(\''+u.id+'\')"><span class="av">'+esc(u.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())+'</span><span>'+esc(u.name)
+      +(u.pinHash?'':'<small>'+t('noPin')+'</small>')+'</span></button>';
+  });
+  return h+'</div>';
+}
+function pickUser(id){ const u=users.find(x=>x.id===id); if(!u||!u.pinHash){ toast(t('noPin')); return; } loginFor=u; pinEntry=''; if(u.lang) setLang(u.lang); render(); }
+function pinHtml(){
+  return '<div class="card"><button class="btn ghost sm" onclick="loginFor=null;render()"><i class="ti ti-arrow-left"></i></button>'
+    +'<h2 class="center" style="margin-top:6px">'+esc(loginFor.name)+'</h2><p class="muted center">'+t('enterPin')+'</p>'
+    +dotsHtml()+keypadHtml('loginKey')+'<div class="msg err" id="pinMsg"></div></div>';
+}
+async function loginKey(k){
+  if(!keyInput(k)) return;
+  if(pinEntry.length<4){ render(); return; }
+  const ok=(await hashPin(loginFor.id,pinEntry))===loginFor.pinHash;
+  pinEntry='';
+  if(!ok){ render(); document.getElementById('pinMsg').textContent=t('wrongPin'); return; }
+  me=loginFor; loginFor=null; localStorage.setItem('linenUser',me.id); tab='count'; render();
+}
+function logout(){ me=null; loginFor=null; localStorage.removeItem('linenUser'); render(); }
+function dotsHtml(){ let h='<div class="pin-dots">'; for(let i=0;i<4;i++) h+='<span class="dot'+(i<pinEntry.length?' on':'')+'"></span>'; return h+'</div>'; }
+function keypadHtml(fn){
+  let h='<div class="keypad">';
+  ['1','2','3','4','5','6','7','8','9','C','0','<'].forEach(k=>{
+    const lab=k==='C'?'<i class="ti ti-x"></i>':k==='<'?'<i class="ti ti-backspace"></i>':k;
+    h+='<button class="key'+(k==='C'||k==='<'?' fn':'')+'" onclick="'+fn+'(\''+k+'\')">'+lab+'</button>';
+  });
+  return h+'</div>';
+}
+function keyInput(k){
+  if(k==='C'){ pinEntry=''; render(); return false; }
+  if(k==='<'){ pinEntry=pinEntry.slice(0,-1); render(); return false; }
+  if(pinEntry.length>=4) return false;
+  pinEntry+=k; return true;
+}
+async function hashPin(uid,pin){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('premier-linens:'+uid+':'+pin));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// --- Count ---
+function groups(){ return mode==='size' ? activeSizes() : activeColors(); }
+function rowsFor(g){
+  return (mode==='size' ? colorsFor(g).map(c=>({s:g,c})) : sizesFor(g).map(s=>({s,c:g})))
+    .map(x=>({...x,key:keyOf(x.s,x.c)})).filter(x=>!isHidden(x.key));
+}
+function countHtml(){
+  const gs=groups().filter(g=>rowsFor(g).length);
+  if(!sel || !gs.find(g=>g.id===sel)) sel=gs.length?gs[0].id:null;
+  const all=allItems().filter(x=>!isHidden(x.key)); const done=all.filter(x=>thisWeek(x.key)).length;
+  let h='<div class="weeknav"><button onclick="shiftWeek(-1)" aria-label="previous week">&lsaquo;</button><div class="lbl center">'+t('weekEnding')+' '+weekLabel(week)
+    +'<small>'+t('showAllWeeks',{n:done,m:all.length})+'</small></div><button onclick="shiftWeek(1)" aria-label="next week">&rsaquo;</button></div>';
+  h+='<div class="seg"><button class="'+(mode==='size'?'on':'')+'" onclick="setMode(\'size\')"><i class="ti ti-ruler-2"></i> '+t('bySize')+'</button>'
+    +'<button class="'+(mode==='color'?'on':'')+'" onclick="setMode(\'color\')"><i class="ti ti-palette"></i> '+t('byColor')+'</button></div>';
+  h+='<div class="chips">';
+  gs.forEach(g=>{
+    const rs=rowsFor(g); const d=rs.filter(r=>thisWeek(r.key)).length;
+    const full=d===rs.length;
+    const label=mode==='size' ? (g.short||nm(g)) : nm(g);
+    h+='<button class="chip'+(g.id===sel?' on':full?' done':'')+'" onclick="pick(\''+g.id+'\')">'
+      +(mode==='color'?'<span class="sw" style="background:'+esc(g.hex||'#ccc')+'"></span>':'')
+      +(full?'<i class="ti ti-check"></i> ':'')+esc(label)+(d&&!full?' · '+d+'/'+rs.length:'')+'</button>';
+  });
+  h+='</div>';
+  const g=gs.find(x=>x.id===sel);
+  if(!g) return h;
+  h+='<div class="card" style="padding:12px 14px"><div class="listhead"><span>'+esc(mode==='size'?nm(g):nm(g))+'</span><span class="center">'+t('last')+'</span><span class="center">'+t('now')+'</span></div>';
+  rowsFor(g).forEach(r=>{
+    const tw=thisWeek(r.key), bf=before(r.key), inf=info(r.key);
+    const label=mode==='size'?nm(r.c):nm(r.s);
+    const sw=mode==='size'?'<span class="sw" style="background:'+esc(r.c.hex||'#ccc')+'"></span>':'';
+    let flag='';
+    if(tw && bf && tw.count<bf.count) flag='<div class="flag down"><i class="ti ti-arrow-down"></i> '+t('fewer',{n:bf.count-tw.count})+'</div>';
+    else if(tw && inf.min!=null && tw.count<inf.min) flag='<div class="flag min"><i class="ti ti-alert-triangle"></i> '+t('lowMin',{m:inf.min})+'</div>';
+    h+='<div class="row"><div class="nm">'+sw+esc(label)+flag+'</div>'
+      +'<button class="last" onclick="copyLast(\''+r.key+'\')" title="'+esc(t('tapLast'))+'">'+(bf?bf.count:'—')+'</button>'
+      +'<input type="number" inputmode="numeric" pattern="[0-9]*" min="0" data-key="'+r.key+'" data-s="'+r.s.id+'" data-c="'+r.c.id+'" value="'+(tw?tw.count:'')+'" class="'+(tw?'saved':'')+'" placeholder="—" oninput="this.classList.remove(\'saved\')"></div>';
+  });
+  h+='<p class="muted center" style="margin:10px 0 0">'+t('tapLast')+'</p></div>';
+  return h;
+}
+async function setMode(m){ await saveCounts(false,true); mode=m; sel=null; render(); }
+async function pick(id){ await saveCounts(false,true); sel=id; render(); }
+function copyLast(k){ const bf=before(k); const inp=document.querySelector('input[data-key="'+k+'"]'); if(bf&&inp){ inp.value=bf.count; inp.classList.remove('saved'); } }
+async function saveCounts(next, quiet){
+  if(!me) return;
+  const inputs=[...document.querySelectorAll('#view input[data-key]')];
+  const batch=db.batch(); let n=0;
+  inputs.forEach(inp=>{
+    const raw=inp.value.trim(); if(raw==='') return;
+    const v=Math.max(0,Math.round(Number(raw))); if(!isFinite(v)) return;
+    const tw=thisWeek(inp.dataset.key); if(tw && tw.count===v) return;
+    batch.set(COUNTS.doc(),{key:inp.dataset.key,sizeId:inp.dataset.s,colorId:inp.dataset.c,count:v,weekEnding:week,
+      by:me.name,byId:me.id,countedAtMs:Date.now(),countedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    n++;
+  });
+  if(n){ try{ await batch.commit(); toast(t('savedN',{n})); }catch(e){ console.error(e); toast(t('offline')); return; } }
+  else if(!quiet) toast(t('nothingToSave'));
+  if(next){
+    const gs=groups().filter(g=>rowsFor(g).length); const i=gs.findIndex(g=>g.id===sel);
+    if(i>-1 && i<gs.length-1) sel=gs[i+1].id;
+    render(); window.scrollTo(0,0);
+  }else if(n && !quiet){ render(); }
+}
+
+// --- Overview (desk view) ---
+function overviewHtml(){
+  const items=allItems().filter(x=>!isHidden(x.key));
+  let total=0, missing=0, low=0; const attn=[];
+  items.forEach(x=>{ const i=info(x.key); if(i.latest) total+=i.latest.count; if(i.change<0) missing+=-i.change; if(i.low) low++;
+    if(i.low || i.change<0) attn.push({x,i}); });
+  let h='<div class="metrics"><div class="metric"><div class="l">'+t('totalPieces')+'</div><div class="v">'+total+'</div></div>'
+    +'<div class="metric"><div class="l">'+t('missing')+'</div><div class="v"><i class="ti ti-arrow-down" style="font-size:17px"></i> '+missing+'</div></div>'
+    +'<div class="metric"><div class="l">'+t('belowMin')+'</div><div class="v"><i class="ti ti-alert-triangle" style="font-size:17px"></i> '+low+'</div></div></div>';
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="muted">'+t('rowsAre')+'</span>'
+    +'<div class="seg" style="margin:0;flex:0 0 240px"><button class="'+(gridRows==='size'?'on':'')+'" onclick="gridRows=\'size\';render()">'+t('sizes')+'</button>'
+    +'<button class="'+(gridRows==='color'?'on':'')+'" onclick="gridRows=\'color\';render()">'+t('colors')+'</button></div></div>';
+  const rowsG = gridRows==='size'? activeSizes() : activeColors();
+  const colsG = gridRows==='size'? activeColors() : activeSizes();
+  const colTot={}; let grand=0;
+  h+='<div class="gridwrap"><table class="grid"><thead><tr><th class="rh"></th><th>'+t('total')+'</th>';
+  colsG.forEach(c=>{ h+='<th>'+(gridRows==='size'?'<span class="sw" style="background:'+esc(c.hex||'#ccc')+'"></span>'+esc(nm(c)):esc(c.short||nm(c)))+'</th>'; });
+  h+='</tr></thead><tbody>';
+  rowsG.forEach(r=>{
+    let rowTot=0, cells='';
+    colsG.forEach(c=>{
+      const s=gridRows==='size'?r:c, col=gridRows==='size'?c:r;
+      if(s.colors && !s.colors.includes(col.id)){ cells+='<td></td>'; return; }
+      const k=keyOf(s,col);
+      if(isHidden(k)){ cells+='<td class="c cell-na" onclick="openItem(\''+k+'\')">·</td>'; return; }
+      const i=info(k);
+      if(!i.latest){ cells+='<td class="c cell-na" onclick="openItem(\''+k+'\')">—</td>'; return; }
+      rowTot+=i.latest.count; colTot[c.id]=(colTot[c.id]||0)+i.latest.count;
+      const num=i.low?'<span class="cell-low"><i class="ti ti-alert-triangle"></i> '+i.latest.count+'</span>':i.latest.count;
+      cells+='<td class="c" onclick="openItem(\''+k+'\')">'+num+(i.change<0?'<span class="cell-down"><i class="ti ti-arrow-down"></i>'+(-i.change)+'</span>':'')+'</td>';
+    });
+    grand+=rowTot;
+    h+='<tr><td class="rh">'+(gridRows==='color'?'<span class="sw" style="background:'+esc(r.hex||'#ccc')+'"></span>':'')+esc(nm(r))+'</td><td><b>'+rowTot+'</b></td>'+cells+'</tr>';
+  });
+  h+='<tr class="tot"><td class="rh">'+t('total')+'</td><td>'+grand+'</td>';
+  colsG.forEach(c=>{ h+='<td>'+(colTot[c.id]||0)+'</td>'; });
+  h+='</tr></tbody></table></div>';
+  h+='<div class="legend"><span><i class="ti ti-arrow-down"></i> '+t('legDown')+'</span><span><i class="ti ti-alert-triangle"></i> '+t('legMin')+'</span><span>'+t('legNa')+'</span></div>';
+  h+='<div class="card" style="margin-top:14px"><h2><i class="ti ti-alert-triangle"></i> '+t('needsAttn')+'</h2>';
+  if(!attn.length) h+='<p class="muted"><i class="ti ti-check"></i> '+t('nothingFlagged')+'</p>';
+  attn.forEach(a=>{
+    h+='<div class="attn" onclick="openItem(\''+a.x.key+'\')"><span><span class="sw" style="background:'+esc(a.x.c.hex||'#ccc')+'"></span>'+esc(nm(a.x.s))+' · '+esc(nm(a.x.c))+'</span><span>'
+      +(a.i.change<0?'<span class="flag down" style="display:inline"><i class="ti ti-arrow-down"></i> '+t('fewer',{n:-a.i.change})+'</span> ':'')
+      +(a.i.low?'<span class="flag min" style="display:inline"><i class="ti ti-alert-triangle"></i> '+t('lowMin',{m:a.i.min})+'</span>':'')
+      +' <b>'+a.i.latest.count+'</b></span></div>';
+  });
+  return h+'</div>';
+}
+function findItem(k){ const p=k.split('__'); return {s:cfg.sizes.find(x=>x.id===p[0]), c:cfg.colors.find(x=>x.id===p[1])}; }
+function openItem(k){
+  const it=findItem(k); if(!it.s||!it.c) return;
+  const i=info(k), hist=(byKey[k]||[]).slice(0,12);
+  let h='<div class="overlay" onclick="if(event.target===this)closeItem()"><div class="sheet">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0"><span class="sw" style="background:'+esc(it.c.hex||'#ccc')+'"></span>'+esc(nm(it.s))+' · '+esc(nm(it.c))+'</h2>'
+    +'<button class="btn ghost sm" onclick="closeItem()">'+t('close')+'</button></div>';
+  h+='<div class="field" style="margin-top:14px"><label>'+t('minimum')+'</label>'
+    +(me.admin?'<input type="number" inputmode="numeric" min="0" id="minInp" value="'+(i.min==null?'':i.min)+'" placeholder="—" onchange="saveMin(\''+k+'\',this.value)">'
+      :'<div style="font-size:16px;font-weight:700">'+(i.min==null?'—':i.min)+'</div>')+'</div>';
+  h+='<h2 style="margin-top:14px">'+t('history')+'</h2>';
+  if(!hist.length) h+='<p class="muted">'+t('noHistory')+'</p>';
+  else{ h+='<div class="hist">'; hist.forEach(e=>{ h+='<div>'+t('weekEnding')+' '+weekLabel(e.weekEnding)+'</div><div class="muted">'+t('by')+' '+esc(e.by||'')+'</div><div><b>'+e.count+'</b></div>'; }); h+='</div>'; }
+  if(me.admin) h+='<label style="display:flex;gap:8px;align-items:center;margin-top:16px;font-size:14px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px" '+(isHidden(k)?'checked':'')+' onchange="setHidden(\''+k+'\',this.checked)"> '+t('notOwned')+'</label>';
+  h+='</div></div>';
+  const host=document.createElement('div'); host.id='itemSheet'; host.innerHTML=h; document.body.appendChild(host);
+}
+function closeItem(){ const x=document.getElementById('itemSheet'); if(x) x.remove(); }
+async function saveMin(k,val){
+  if(!me.admin) return;
+  const upd={}; upd['mins.'+k]= val===''? firebase.firestore.FieldValue.delete() : Math.max(0,Math.round(Number(val)));
+  await CFG.update(upd); toast(t('saved'));
+}
+async function setHidden(k,on){
+  if(!me.admin) return;
+  const upd={}; upd['hidden.'+k]= on? true : firebase.firestore.FieldValue.delete();
+  await CFG.update(upd); closeItem(); toast(t('saved'));
+}
+
+// --- Settings (admins only) ---
+function settingsHtml(){
+  if(!me.admin) return '<p class="muted">'+t('adminOnly')+'</p>';
+  let h='<div class="card"><h2><i class="ti ti-users"></i> '+t('users')+'</h2>';
+  users.forEach(u=>{
+    h+='<div class="srow"><div class="grow">'+esc(u.name)+'<small>'+(u.pinHash?'<i class="ti ti-lock"></i> PIN':'<i class="ti ti-lock-open"></i> '+t('noPin'))+(u.admin?' · '+t('admin'):'')+'</small></div>'
+      +'<select onchange="userField(\''+u.id+'\',\'lang\',this.value)" style="padding:7px;border:1px solid var(--line);border-radius:8px"><option value="en"'+(u.lang!=='es'?' selected':'')+'>English</option><option value="es"'+(u.lang==='es'?' selected':'')+'>Español</option></select>'
+      +'<button class="btn ghost sm" onclick="askPin(\''+u.id+'\')"><i class="ti ti-key"></i> '+t('setPin')+'</button>'
+      +(u.id!==me.id?'<button class="btn ghost sm" onclick="userField(\''+u.id+'\',\'admin\','+(!u.admin)+')">'+(u.admin?'<i class="ti ti-square-check"></i>':'<i class="ti ti-square"></i>')+' '+t('admin')+'</button>'
+        +'<button class="btn ghost sm" onclick="removeUser(\''+u.id+'\')"><i class="ti ti-trash"></i></button>':'')
+      +'<div id="pinBox_'+u.id+'" style="width:100%"></div></div>';
+  });
+  h+='<div class="srow"><input id="newUser" placeholder="'+t('name')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<button class="btn pri sm" onclick="addUser()"><i class="ti ti-user-plus"></i> '+t('addUser')+'</button></div></div>';
+
+  h+='<div class="card"><h2><i class="ti ti-palette"></i> '+t('colors')+'</h2>';
+  cfg.colors.forEach(c=>{
+    h+='<div class="srow"><div class="grow"><span class="sw" style="background:'+esc(c.hex||'#ccc')+'"></span>'+esc(c.en)+'<small>'+esc(c.es||'')+(c.active===false?' · '+t('hidden'):'')+'</small></div>'
+      +'<button class="btn ghost sm" onclick="toggleList(\'colors\',\''+c.id+'\')">'+(c.active===false?'<i class="ti ti-eye"></i> '+t('showIt'):'<i class="ti ti-eye-off"></i> '+t('hideIt'))+'</button></div>';
+  });
+  h+='<div class="srow"><input id="newColor" placeholder="'+t('colorName')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<input id="newColorEs" placeholder="'+t('spanishName')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<input id="newColorHex" type="color" value="#cccccc" style="width:44px;height:40px;border:1px solid var(--line);border-radius:10px;padding:2px">'
+    +'<button class="btn pri sm" onclick="addColor()"><i class="ti ti-plus"></i> '+t('addColor')+'</button></div></div>';
+
+  h+='<div class="card"><h2><i class="ti ti-ruler-2"></i> '+t('sizes')+'</h2>';
+  cfg.sizes.forEach(s=>{
+    h+='<div class="srow"><div class="grow">'+esc(s.en)+'<small>'+esc(s.es||'')+' · '+esc(s.short||'')+(s.active===false?' · '+t('hidden'):'')+'</small></div>'
+      +'<button class="btn ghost sm" onclick="toggleList(\'sizes\',\''+s.id+'\')">'+(s.active===false?'<i class="ti ti-eye"></i> '+t('showIt'):'<i class="ti ti-eye-off"></i> '+t('hideIt'))+'</button></div>';
+  });
+  h+='<div class="srow"><input id="newSize" placeholder="'+t('sizeName')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<input id="newSizeShort" placeholder="'+t('shortLabel')+'" style="flex:0 0 120px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<input id="newSizeEs" placeholder="'+t('spanishName')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px">'
+    +'<button class="btn pri sm" onclick="addSize()"><i class="ti ti-plus"></i> '+t('addSize')+'</button></div></div>';
+
+  const hid=Object.keys(cfg.hidden||{}).filter(k=>cfg.hidden[k]);
+  h+='<div class="card"><h2><i class="ti ti-eye-off"></i> '+t('hiddenItems')+'</h2>';
+  if(!hid.length) h+='<p class="muted">'+t('none')+'</p>';
+  hid.forEach(k=>{ const it=findItem(k); if(!it.s||!it.c) return;
+    h+='<div class="srow"><div class="grow">'+esc(nm(it.s))+' · '+esc(nm(it.c))+'</div><button class="btn ghost sm" onclick="setHidden(\''+k+'\',false)"><i class="ti ti-eye"></i> '+t('unhide')+'</button></div>'; });
+  return h+'</div>';
+}
+function userField(id,f,v){ const u={}; u[f]=v; USERS.doc(id).update(u); }
+function askPin(id){
+  document.getElementById('pinBox_'+id).innerHTML='<div style="display:flex;gap:8px;margin-top:8px"><input id="pinInp_'+id+'" type="password" inputmode="numeric" maxlength="4" placeholder="'+t('newPin')+'" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;letter-spacing:4px">'
+    +'<button class="btn pri sm" onclick="savePin(\''+id+'\')">'+t('save')+'</button></div>';
+  document.getElementById('pinInp_'+id).focus();
+}
+async function savePin(id){
+  const v=document.getElementById('pinInp_'+id).value.trim();
+  if(!/^\d{4}$/.test(v)){ toast(t('mustBe4')); return; }
+  await USERS.doc(id).update({pinHash: await hashPin(id,v)}); toast(t('pinSet'));
+}
+async function addUser(){
+  const n=document.getElementById('newUser').value.trim(); if(!n) return;
+  await USERS.add({name:n,lang:'en',admin:false,active:true,pinHash:null,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+async function removeUser(id){ await USERS.doc(id).update({active:false}); }
+function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20) || ('x'+Date.now()); }
+async function addColor(){
+  const en=document.getElementById('newColor').value.trim(); if(!en) return;
+  let id=slug(en); while(cfg.colors.find(c=>c.id===id)) id+='2';
+  const list=cfg.colors.concat([{id,en,es:document.getElementById('newColorEs').value.trim()||en,hex:document.getElementById('newColorHex').value}]);
+  await CFG.update({colors:list}); toast(t('saved'));
+}
+async function addSize(){
+  const en=document.getElementById('newSize').value.trim(); if(!en) return;
+  let id=slug(en); while(cfg.sizes.find(s=>s.id===id)) id+='2';
+  const list=cfg.sizes.concat([{id,en,es:document.getElementById('newSizeEs').value.trim()||en,short:document.getElementById('newSizeShort').value.trim()||en}]);
+  await CFG.update({sizes:list}); toast(t('saved'));
+}
+async function toggleList(which,id){
+  const list=cfg[which].map(x=>x.id===id? Object.assign({},x,{active:x.active===false}) : x);
+  const u={}; u[which]=list; await CFG.update(u);
+}
+</script>
+</body>
+</html>
