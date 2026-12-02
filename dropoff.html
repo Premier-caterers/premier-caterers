@@ -3044,9 +3044,50 @@ async function saveEditedOrder(){
     updatedAt: Date.now()
   };
   if(isStaff) updated.jobNumber = document.getElementById('eoJobNumber').value.trim();
+  // Date-change guard (Dec 2026). Changing an order's date used to go wrong
+  // silently in two ways: (1) an order attached to a job (linkedEventId) stayed
+  // on that job's OLD week — Bnai Shalom's 12/5 order showed as "09b" from
+  // October and never reached the 12/6 board; (2) re-using a past order wrote
+  // over it instead of copying it. Ask before saving in either case.
+  const prevDate = eoCurrentOrder.deliveryDate || '';
+  const newDate = updated.deliveryDate || '';
+  let moveToNewWeek = false;
+  if(newDate && prevDate && newDate !== prevDate){
+    const newWk = _doWeekInfo(newDate), prevWk = _doWeekInfo(prevDate), nowWk = _doWeekInfo(_soYmd(new Date()));
+    const fmtD = s => { const p = s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2],12).toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}); };
+    const fmtW = s => { const p = s.split('-').map(Number); return p[1]+'/'+p[2]; };
+    const notes = [];
+    if(prevWk && nowWk && prevWk.weekOf < nowWk.weekOf){
+      notes.push('This order is from a PAST week ('+fmtD(prevDate)+'). Changing its date replaces that old order.\nTo repeat it for a new date, press Cancel and use "Copy order" instead.');
+    }
+    if(eoCurrentOrder.linkedEventId){
+      let evWeek = '';
+      try{ const ev = await db.collection('events').doc(eoCurrentOrder.linkedEventId).get(); if(ev.exists) evWeek = ev.data().weekOf || ''; }catch(_){}
+      if(newWk && evWeek && evWeek !== newWk.weekOf){
+        moveToNewWeek = true;
+        notes.push('This order is part of job #'+(eoCurrentOrder.subLabel||'?')+' — week of '+fmtW(evWeek)+'.\nThe new date ('+fmtD(newDate)+') is in the week of '+fmtW(newWk.weekOf)+'.\nOK will move it to the '+fmtW(newWk.weekOf)+' board as its own job.');
+      }
+    }
+    if(notes.length && !confirm('⚠ CHECK BEFORE SAVING\n\n'+notes.join('\n\n')+'\n\nOK = save'+(moveToNewWeek?' and move it':'')+'     Cancel = don\'t save')) return;
+  }
   try{
     await ordersCol.doc(eoOrderId).set(updated, {merge:true});
     eoCurrentOrder = Object.assign({}, eoCurrentOrder, updated);
+    if(moveToNewWeek){
+      // Detach from the old week's job, then book it on the new week's board
+      // (same steps as a normal booking). The old job's invoice line stays as
+      // it was — that was a real charge for that week.
+      const detach = {linkedEventId:null, subLabel:null, bookedEventId:null, jobNumber:''};
+      await ordersCol.doc(eoOrderId).set(detach, {merge:true});
+      Object.assign(eoCurrentOrder, detach);
+      let num = null;
+      try{ num = await bookDropOffOrder(eoOrderId, true); }catch(e){ console.error('booking after week move failed', e); }
+      if(num) eoCurrentOrder.jobNumber = num;
+      showToast(num ? ('Order updated — now job #'+String(num).split('-').pop()+' on the new week\'s board')
+                    : 'Order updated, but it could not be put on the new week\'s board — book it from Orders');
+      if(isStaff) showView('staffOrders');
+      return;
+    }
     // Booked orders: carry the new date / address / items through to the event and its menu.
     if(eoCurrentOrder.bookedEventId && !eoCurrentOrder.linkedEventId){
       try{ const num = await bookDropOffOrder(eoOrderId, true); if(num) eoCurrentOrder.jobNumber = num; }
