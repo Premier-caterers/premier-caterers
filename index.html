@@ -14394,10 +14394,10 @@ function renderInvoiceDetail(scrollToView){
         ${inv.status==='paid'&&calcInvoiceTotals(inv).balance>0.01?`<button class="btn btn--ok btn--sm" onclick="openPaymentModal('${eid}')"><i class="ti ti-cash"></i> Record payment</button>`:''}
         ${inv.status==='paid'&&!inv._editOverride?`<button class="btn btn--sm" style="background:var(--amber-text);border-color:var(--amber-text);color:#fff" onclick="unlockInvoiceEdit('${eid}')"><i class="ti ti-pencil"></i> Edit invoice</button>`:''}
         ${inv.status==='paid'&&inv._editOverride?`<button class="btn btn--sm" onclick="lockInvoiceEdit('${eid}')">Lock edits</button>`:''}
-        <button class="icon-btn" onclick="printInvoice('${eid}')" title="Print"><i class="ti ti-printer"></i></button>
-        <button class="icon-btn" onclick="downloadInvoice('${eid}')" title="Download as HTML"><i class="ti ti-download"></i></button>
-        <button class="icon-btn" onclick="openSendInvoiceEmail('${eid}')" title="Send by email" style="color:var(--blue-mid)"><i class="ti ti-send"></i></button>
-        <button class="icon-btn" onclick="closeInvoiceDetail()" title="Back to list"><i class="ti ti-x"></i></button>
+        <button class="btn btn--sm" onclick="printInvoice('${eid}')" title="Print"><i class="ti ti-printer"></i> Print</button>
+        <button class="btn btn--sm" onclick="downloadInvoice('${eid}')" title="Download as HTML"><i class="ti ti-download"></i> Download</button>
+        <button class="btn btn--sm" onclick="openSendInvoiceEmail('${eid}')" title="Send by email" style="color:var(--blue-mid)"><i class="ti ti-send"></i> Email</button>
+        <button class="btn btn--sm" onclick="closeInvoiceDetail()" title="Back to list"><i class="ti ti-x"></i> Close</button>
       </div>
     </div>
 
