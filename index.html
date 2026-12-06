@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Premier Caterers — Operations Hub</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 
@@ -7160,14 +7160,31 @@ function _cfDocsTable(inq, role, ev, full){
       add(pcEsc(_otherUpName(inq,n)), c?OK:NA, c?('✓ '+c+' file'+(c===1?'':'s')):'○ None', `openOtherUploads('${id}',${n})`, c?'Open':'Upload', false); });
   }
   const ready = rows.filter(r=>r.required && r.cls===OK).length, req = rows.filter(r=>r.required).length;
-  const table = `<div class="cf-doctbl" role="table">
-    <div class="cf-doctbl__row cf-doctbl__head" role="row"><div role="columnheader">Document</div><div role="columnheader">Status</div><div role="columnheader">Open</div></div>
-    ${rows.map(r=>`<div class="cf-doctbl__row" role="row">
-      <div role="cell">${r.name}${r.required?'':' <span class="u-faint" style="font-size:11.5px">optional</span>'}</div>
-      <div role="cell" class="cf-doctbl__st ${r.cls}">${r.txt}</div>
-      <div role="cell">${r.action?`<button class="cf-linkbtn"${r.btnId?` id="${r.btnId}"`:''} onclick="${r.action.replace(/"/g,'&quot;')}">${r.label} →</button>`:''}</div>
-    </div>${r.detail||''}`).join('')}
-  </div>`;
+  // Paperwork as tiles, like the client portal's home screen (Dec 2026). Same rows, same clicks.
+  // Status pill = symbol + border pattern, never color alone: ✓ solid · ● dashed · ✕ double · ○ dotted.
+  const PP_IC = {'Client menu':'🍽️','Quote / Invoice':'🧾','Contract':'✍️','Client info checklist':'📝','BEO':'📋',
+    'Final checklist':'✅','Equipment list':'🧰','Venue sheet':'🏛️','Floor plan(s)':'📐','Caterer menu / grocery':'🛒',
+    'Food labels':'🏷️','Pan labels':'🥘','Linen order form':'🧺','Insurance':'🛡️','Client logo':'🖼️',
+    'Event photos':'📸','Weekly cover sheet':'🗓️'};
+  const PP_PILL = {[OK]:'pp-pill--done', [DUE]:'pp-pill--prog', [MISS]:'pp-pill--miss', [NA]:'pp-pill--opt'};
+  const ppTile = (r, sm) => {
+    const inner = `<span class="pp-tile__ic" aria-hidden="true">${PP_IC[r.name]||'📎'}</span><span class="pp-tile__nm">${r.name}</span>`
+      + (r.txt && r.txt!=='—' ? `<span class="pp-pill ${PP_PILL[r.cls]||'pp-pill--opt'}">${r.txt}</span>` : '')
+      + (r.action ? `<span class="pp-tile__go"${r.btnId?` id="${r.btnId}"`:''}>${r.label} →</span>` : '');
+    const cls = 'pp-tile'+(sm?' pp-tile--sm':'');
+    return r.action
+      ? `<button type="button" class="${cls}" onclick="${r.action.replace(/"/g,'&quot;')}">${inner}</button>`
+      : `<div class="${cls} is-off" aria-disabled="true">${inner}</div>`;
+  };
+  const ppGroup = (list, sm, title) => list.length
+    ? `<div class="pp-label">${title}</div><div class="pp-grid${sm?' pp-grid--sm':''}">${list.map(r=>ppTile(r, sm)).join('')}</div>${list.map(r=>r.detail||'').join('')}`
+    : '';
+  const reqRows = rows.filter(r=>r.required), optRows = rows.filter(r=>!r.required);
+  const missing = reqRows.filter(r=>r.cls!==OK).map(r=>r.name);
+  const banner = !req ? ''
+    : missing.length ? `<div class="pp-need"><span aria-hidden="true">⚠</span> ${missing.length} still needed: ${missing.join(', ')}</div>`
+    : `<div class="pp-need pp-need--ok"><span aria-hidden="true">✓</span> All ${req} required documents are ready</div>`;
+  const table = `<div class="pp-docs">${banner}${ppGroup(reqRows, false, 'Required')}${ppGroup(optRows, true, 'Optional')}</div>`;
   return { html: `<button onclick="openPaperwork('${id}')" class="btn btn--pri btn--block" style="margin-bottom:12px"><i class="ti ti-files"></i>Create event paperwork</button>${table}`
                  + (full ? `${insuranceCompanyLinks_()}${emailAttachmentsBlock(inq)}${clientUploadsBlock(ev)}` : ''),
            summary: req ? `${ready} of ${req} required ready` : '' };
