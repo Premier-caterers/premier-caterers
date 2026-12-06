@@ -4933,7 +4933,8 @@ function coverBoxesHtml(list, forPrint){
     const doMeal = l => /drop/i.test(l||'') || /\bD\/O\b|\bDO\b/.test(l||'');
     const doParts = drop ? [] : [
       ...(dropOffOrders||[]).filter(o=>o.status==='submitted' && o.linkedEventId===e.id).map(o=>String(o.subLabel||'').replace(/^0+(?=\d)/,'')).filter(Boolean),
-      ...(e.meals||[]).filter(m=>doMeal(m.label)).map(m=>job+(m.jobSuffix||''))
+      ...(e.meals||[]).filter(m=>doMeal(m.label)).map(m=> m.jobSuffix ? job+m.jobSuffix
+          : (String(m.label||'').replace(/^\s*(drop[\s-]*off|D\/O|DO)\b[\s:-]*/i,'').trim() || 'meal'))
     ];
     const both = !drop && doParts.length>0;
     const PX = '-webkit-print-color-adjust:exact;print-color-adjust:exact;';
@@ -4944,7 +4945,9 @@ function coverBoxesHtml(list, forPrint){
       : (drop ? bandDrop(16,'DROP OFF') : bandCat(16));
     // Big client name. For drop-offs the organization (or the shul in the
     // location name) is the name the kitchen knows; the contact goes underneath.
-    const bigName = drop ? (e.organization || inq.organization || venue || e.name || '') : (e.name || '');
+    // A location like "Mandelbaum home" is a person's house, not an org — use the person's name.
+    const venueIsOrg = venue && !/\b(home|house|residence|apt|apartment)\b/i.test(venue);
+    const bigName = drop ? (e.organization || inq.organization || (venueIsOrg?venue:'') || e.name || venue || '') : (e.name || '');
     const subParts = [type];
     if(drop){ if(e.name && e.name!==bigName) subParts.push(e.name); else if(venue && venue!==bigName) subParts.push(venue); }
     else if(venue) subParts.push(venue);
