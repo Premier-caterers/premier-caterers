@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Premier Caterers — Operations Hub</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=42">
+<link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
 
@@ -6760,9 +6760,40 @@ function renderInqDetailClassic(inq, role){
 // window._hubClassic = true switches back to the old drawer layout as a fallback.
 window._hubTab = window._hubTab || {};
 function setHubTab(inqId, tab){
+  // Remember where they came from, so Checklist / Equipment can offer "Back to …".
+  // Checklist and Equipment never count as a "came from", so Back always returns to
+  // the tab they started on, even after hopping between the two.
+  const _was = window._hubTab[inqId] || 'overview';
+  if(_was!==tab && _was!=='checklist' && _was!=='equipment'){ window._cfPrevTab=window._cfPrevTab||{}; window._cfPrevTab[inqId]=_was; }
   window._hubTab[inqId] = tab;
   syncHubDrawer();
   try{ const se=document.querySelector('#hubDrawer .inq-detail.hub'); if(se) se.scrollTop=0; }catch(e){}
+}
+// Opens Checklist / Equipment inside the client file (Dec 2026 — they used to jump
+// to their own pages). Lands with the tab bar at the top of the screen, and keeps
+// the spot they left so Back returns them to the same place.
+function cfOpenTab(inqId, tab){
+  const se0 = document.querySelector('#hubDrawer .inq-detail.hub');
+  window._cfPrevScroll = window._cfPrevScroll||{};
+  window._cfPrevScroll[inqId] = se0 ? se0.scrollTop : 0;
+  setHubTab(inqId, tab);
+  requestAnimationFrame(()=>{ try{
+    const se=document.querySelector('#hubDrawer .inq-detail.hub'), tb=se&&se.querySelector('.cf-tabs'), top=se&&se.querySelector('.cf-top');
+    const barH = top ? top.getBoundingClientRect().height : 0; // the "Back to …" bar stays pinned at the top
+    if(se&&tb) se.scrollTop = Math.max(0, se.scrollTop + tb.getBoundingClientRect().top - se.getBoundingClientRect().top - barH - 8);
+  }catch(e){} });
+}
+function cfBackTab(inqId){
+  const prev = (window._cfPrevTab||{})[inqId] || 'overview';
+  const y = (window._cfPrevScroll||{})[inqId];
+  setHubTab(inqId, prev);
+  if(typeof y==='number') requestAnimationFrame(()=>{ try{ const se=document.querySelector('#hubDrawer .inq-detail.hub'); if(se) se.scrollTop=y; }catch(e){} });
+}
+function _cfBackTabLabel(inqId, tabs){
+  const prev = (window._cfPrevTab||{})[inqId] || 'overview';
+  if(prev==='overview') return 'Back to Paperwork';
+  const t = (tabs||[]).find(x=>x[0]===prev);
+  return 'Back to '+(t ? t[1] : 'Overview');
 }
 function setHubClassic(on){
   window._hubClassic = !!on;
@@ -7125,11 +7156,11 @@ function _cfDocsTable(inq, role, ev, full){
     // Checklist
     const items = (checklists[ev.id]||[]).filter(i=>!i.na); const done = items.filter(i=>_clIsDone(i)).length;
     const pct = items.length?Math.round(done/items.length*100):0;
-    add('Final checklist', pct===100?OK:(items.length?DUE:MISS), pct===100?'✓ Done':(items.length?('● '+pct+'% done'):'✕ Not started'), `goChecklist('${ev.id}')`, 'Open', true);
-    // Equipment
-    const eq = eventEquipment[ev.id]; const es = eq?(eq.stage||'selecting'):'none';
-    const EM = {none:[MISS,'✕ No list yet'], selecting:[DUE,'● Selecting'], quantities:[DUE,'● Quantities'], complete:[OK,'✓ Complete']}[es];
-    add('Equipment list', EM[0], EM[1], `_navReturnCapture('${ev.id}');showView('equipment');setTimeout(()=>openEquipEvent('${ev.id}'),60)`, es==='none'?'Start':'Open', true);
+    add('Final checklist', pct===100?OK:(items.length?DUE:MISS), pct===100?'✓ Done':(items.length?('● '+pct+'% done'):'✕ Not started'), `cfOpenTab('${id}','checklist')`, 'Open', true);
+    // Equipment ('picking' = Meat/Dairy tapped before a template was chosen — still no list)
+    const eq = eventEquipment[ev.id]; const es = (eq && eq.stage!=='picking') ? (eq.stage||'selecting') : 'none';
+    const EM = {none:[MISS,'✕ No list yet'], selecting:[DUE,'● Selecting'], quantities:[DUE,'● Quantities'], complete:[OK,'✓ Complete']}[es] || [NA, '○ '+pcEsc(es)];
+    add('Equipment list', EM[0], EM[1], `cfOpenTab('${id}','equipment')`, es==='none'?'Start':'Open', true);
     // Venue sheet
     add('Venue sheet', ev.venueLink?OK:NA, ev.venueLink?'✓ On file':'○ Not attached', ev.venueLink?`window.open('${ev.venueLink}','_blank')`:`attachDoc('${ev.id}','venueLink')`, ev.venueLink?'Open':'Attach', false);
     // Floor plans
@@ -7253,6 +7284,7 @@ function renderClientFilePage(inq, role){
   const tabs = [
     ['overview','Overview'], ['notes','Notes &amp; messages'], ['menu','Menu'],
     ...(role.canViewInvoices?[['money','Quote / Invoice']]:[]),
+    ...(ev?[['checklist','Checklist'],['equipment','Equipment']]:[]),
     ...(ev?[['staff','Staffing']]:[]),
     ['docs','Documents'], ['emails','Emails'], ['portal','Client portal'], ['activity','Activity']
   ];
@@ -7306,7 +7338,7 @@ function renderClientFilePage(inq, role){
     const done = items.filter(i=>_clIsDone(i)).length;
     const pct = items.length ? Math.round(done/items.length*100) : 0;
     const C = 2*Math.PI*30, dash = (C*pct/100).toFixed(1);
-    tiles.push(`<div class="cf-tile cf-tile--ring"><svg width="74" height="74" viewBox="0 0 74 74" role="img" aria-label="Checklist ${pct} percent done"><circle cx="37" cy="37" r="30" fill="none" stroke="#ECEDEF" stroke-width="9"/><circle cx="37" cy="37" r="30" fill="none" stroke="${pct===100?'var(--dash-bar-green)':'var(--dash-bar-blue)'}" stroke-width="9" stroke-dasharray="${dash} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 37 37)"/><text x="37" y="42" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${pct}%</text></svg><div>${window._cfStageTag||''}<div class="cf-tile__l">Checklist</div><div class="cf-tile__s">${items.length?(done+' of '+items.length+' done'):'No checklist yet'}</div>${ev?`<button class="cf-linkbtn" onclick="goChecklist('${ev.id}')">Open checklist →</button>`:(role.canEdit?`<button class="cf-linkbtn" onclick="createEventFromInquiry(inquiries.find(x=>x.id==='${inq.id}'));render()">Add to This Week →</button>`:'')}</div></div>`);
+    tiles.push(`<div class="cf-tile cf-tile--ring"><svg width="74" height="74" viewBox="0 0 74 74" role="img" aria-label="Checklist ${pct} percent done"><circle cx="37" cy="37" r="30" fill="none" stroke="#ECEDEF" stroke-width="9"/><circle cx="37" cy="37" r="30" fill="none" stroke="${pct===100?'var(--dash-bar-green)':'var(--dash-bar-blue)'}" stroke-width="9" stroke-dasharray="${dash} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 37 37)"/><text x="37" y="42" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${pct}%</text></svg><div>${window._cfStageTag||''}<div class="cf-tile__l">Checklist</div><div class="cf-tile__s">${items.length?(done+' of '+items.length+' done'):'No checklist yet'}</div>${ev?`<button class="cf-linkbtn" onclick="cfOpenTab('${inq.id}','checklist')">Open checklist →</button>`:(role.canEdit?`<button class="cf-linkbtn" onclick="createEventFromInquiry(inquiries.find(x=>x.id==='${inq.id}'));render()">Add to This Week →</button>`:'')}</div></div>`);
   }
 
   // ── Allergy banner (unchanged behaviour) ──
@@ -7374,6 +7406,20 @@ function renderClientFilePage(inq, role){
     body = _cfPanel('Client portal', clientPortalHubCard(inq, ev, role));
   } else if(tab==='activity'){
     body = `${hubAiCard(inq)||''}${_cfPanel('Activity', activityBody(50))}`;
+  } else if(tab==='checklist' || tab==='equipment'){
+    // Same checklist card / equipment builder as their own pages, shown inside the file.
+    const back = `<div class="cf-backbar"><button class="btn btn--sm" onclick="cfBackTab('${inq.id}')"><i class="ti ti-arrow-left"></i>${_cfBackTabLabel(inq.id, tabs)}</button></div>`;
+    if(tab==='checklist'){
+      window._clOpen = window._clOpen||{}; window._clOpen[ev.id] = true;
+      if(window._pendingChecklistId===ev.id) window._pendingChecklistId = null;
+      const card = checklists[ev.id]
+        ? checklistCardHtml(ev)
+        : `<div class="cf-empty">No checklist yet for this event.</div><button class="btn btn--sm btn--pri" onclick="initChecklist('${ev.id}');_clRerender('${ev.id}')"><i class="ti ti-checklist"></i>Start the checklist</button>`;
+      body = back + _cfPanel('Final checklist', `<div class="cf-cl">${card}</div>`);
+    } else {
+      // Filled in by syncHubDrawer right after the file is drawn (renderEquipDetail writes into #equipDetail).
+      body = back + `<div id="equipDetail" class="cf-eq" data-eid="${ev.id}"></div>`;
+    }
   }
 
   return `<div class="inq-detail hub cf">
@@ -8189,11 +8235,32 @@ function syncHubDrawer(){
         // Anchor on the input's onchange/oninput text since those carry line indexes etc.
         signature: (_activeEl.getAttribute('onchange')||'')+'|'+(_activeEl.getAttribute('oninput')||''),
         selStart: (typeof _activeEl.selectionStart === 'number') ? _activeEl.selectionStart : null,
-        selEnd:   (typeof _activeEl.selectionEnd   === 'number') ? _activeEl.selectionEnd   : null
+        selEnd:   (typeof _activeEl.selectionEnd   === 'number') ? _activeEl.selectionEnd   : null,
+        // Checklist / Equipment tabs save on change (when you leave the box), so a
+        // background refresh mid-typing would drop what's typed — carry it over.
+        keepVal: (_activeEl.closest && _activeEl.closest('.cf-cl,#equipDetail') && 'value' in _activeEl && !/^(checkbox|radio|button|submit)$/i.test(_activeEl.type||'')) ? _activeEl.value : null
       };
     }
+    // Equipment tab: an open "Add custom item" form isn't part of the saved list, so keep it too.
+    const _eqExtra = _sameInq ? dr.querySelector('#equipDetail[data-eid] #addExtraArea') : null;
+    const _eqExtraHtml = (_eqExtra && _eqExtra.innerHTML.trim()) ? _eqExtra.innerHTML : '';
+    const _eqExtraVals = _eqExtraHtml ? ['newItemName','newItemQty','newItemSection'].map(k=>{ const f=_eqExtra.querySelector('#'+k); return f ? f.value : null; }) : null;
     try{ dr.innerHTML = renderInqDetail(inq, role); }
     catch(err){ dr.innerHTML = '<div style="padding:2rem;color:#b00;font:13px monospace">Hub error: '+(err&&err.message||err)+'</div>'; }
+    // Equipment tab inside the file: draw the same equipment builder the Equipment page uses.
+    // Its own "scroll into view" is switched off here so a refresh never jumps the page.
+    try{
+      const _eqHost = dr.querySelector('#equipDetail[data-eid]');
+      if(_eqHost){
+        _eqHost.scrollIntoView = function(){};
+        activeEquipEventId = _eqHost.dataset.eid;
+        renderEquipDetail();
+        if(_eqExtraHtml){
+          const a = _eqHost.querySelector('#addExtraArea');
+          if(a){ a.innerHTML = _eqExtraHtml; ['newItemName','newItemQty','newItemSection'].forEach((k,i)=>{ const f=a.querySelector('#'+k); if(f && _eqExtraVals[i]!=null) f.value=_eqExtraVals[i]; }); }
+        }
+      }
+    }catch(e){ console.error('Equipment tab:', e); }
     dr.dataset.inqId = inq.id;
     dr.classList.toggle('is-page', !window._hubClassic); sc.classList.toggle('is-page', !window._hubClassic);
     dr.setAttribute('aria-hidden','false');
@@ -8218,6 +8285,11 @@ function syncHubDrawer(){
         }
         if(candidate){
           candidate.focus({preventScroll:true});
+          if(_activeMeta.keepVal!=null && candidate.value!==_activeMeta.keepVal){ try{
+            const _orig = candidate.value; candidate.value = _activeMeta.keepVal;
+            // Make sure leaving the box still saves it (its normal "on change" save).
+            candidate.addEventListener('blur', function _kv(){ candidate.removeEventListener('blur', _kv); if(candidate.isConnected && candidate.value!==_orig) candidate.dispatchEvent(new Event('change',{bubbles:true})); });
+          }catch(e){} }
           if(_activeMeta.selStart!=null && _activeMeta.selEnd!=null && typeof candidate.setSelectionRange==='function'){
             try{ candidate.setSelectionRange(_activeMeta.selStart, _activeMeta.selEnd); }catch(e){}
           }
@@ -18380,7 +18452,7 @@ async function saveQuickMenu(eid){
 }
 function renderEquipment() {
   const all = events;
-  const stOf = e => { const eq=eventEquipment[e.id]; return eq ? (eq.stage||'selecting') : 'none'; };
+  const stOf = e => { const eq=eventEquipment[e.id]; return (eq && eq.stage!=='picking') ? (eq.stage||'selecting') : 'none'; };
   const ST = {
     none:      {cls:'dash-st--overdue', txt:'✕ No list yet'},
     selecting: {cls:'dash-st--soon',    txt:'● Selecting items'},
@@ -18433,8 +18505,8 @@ function renderEquipDetail() {
 
   const eq = eventEquipment[id];
 
-  // STAGE 0: Template picker
-  if (!eq) {
+  // STAGE 0: Template picker ('picking' = Meat/Dairy/Parve tapped before choosing a template)
+  if (!eq || eq.stage === 'picking') {
     const mdp0 = eq?.meatDairyParve || '';
     el.innerHTML = `
     <div class="detail-panel eqd">
@@ -18613,8 +18685,8 @@ function applyTemplate(id, key) {
 
 function setEquipMDP(id, val){
   if(!eventEquipment[id]){
-    // At template picker stage - create a placeholder
-    eventEquipment[id] = {stage:'picking', meatDairyParve: val, items:[], template:''};
+    // At template picker stage - create a placeholder (starts blank so the toggle below turns it ON)
+    eventEquipment[id] = {stage:'picking', meatDairyParve: '', items:[], template:''};
   }
   eventEquipment[id].meatDairyParve = eventEquipment[id].meatDairyParve===val ? '' : val;
   renderEquipDetail();

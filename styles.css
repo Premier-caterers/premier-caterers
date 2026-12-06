@@ -1584,3 +1584,26 @@ a{color:var(--blue-mid);text-decoration:none}
 .pp-pill--opt{background:var(--bg);color:var(--text2);border:1.5px dotted #71747A}
 .pp-docs .ci-detail{border:1px solid var(--dash-line);border-radius:10px;overflow:hidden}
 @media (max-width:520px){.pp-grid,.pp-grid--sm{grid-template-columns:repeat(2,minmax(0,1fr))}.pp-tile{padding:14px 8px 12px}}
+
+/* ── Client file: Checklist & Equipment open inside the file (Dec 2026) ── */
+.cf-backbar{margin:0 0 12px}
+.cf-cl{margin:-14px -18px}
+.cf-cl > .cf-empty{margin:14px 18px 10px}
+.cf-cl > .btn{margin:0 18px 14px}
+.cf-cl .checklist-card{border:0;border-radius:0;box-shadow:none;margin:0 !important}
+/* Always open inside the file: the header row doesn't collapse it (Print / Download still work) */
+.cf-cl .checklist-card > div:first-child{cursor:default !important;pointer-events:none}
+.cf-cl .checklist-card > div:first-child > div:last-child{pointer-events:auto}
+.cf-cl .checklist-card > div:first-child > i.ti{display:none}
+/* The equipment builder's own close (X) has nothing to close inside the file */
+.cf-eq .detail-header .icon-btn[onclick*="innerHTML"]{display:none}
+@media (max-width:640px){
+  .cf-cl .checklist-card > div:first-child{flex-wrap:wrap}
+  .cf-cl .cl-grid--head{display:none !important}
+  .cf-cl .cl-grid{grid-template-columns:26px 26px minmax(0,1fr) 30px 26px !important;row-gap:6px !important}
+  .cf-cl .cl-grid > :nth-child(8){grid-column:4;grid-row:1}
+  .cf-cl .cl-grid > :nth-child(9){grid-column:5;grid-row:1}
+  .cf-cl .cl-grid > :nth-child(n+4):nth-child(-n+7){grid-column:3 / -1}
+  .cf-eq .detail-panel.eqd{padding:0 12px 14px}
+  .cf-eq .detail-panel.eqd > .detail-header{margin:0 -12px 14px;padding:11px 12px}
+}
